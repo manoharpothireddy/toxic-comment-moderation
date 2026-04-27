@@ -5,6 +5,12 @@ __pycache__/
 venv/
 .env
 
+# Model artifacts — auto-generated at startup via create_demo_artifacts.py
+artifacts/*.keras
+artifacts/*.h5
+artifacts/*.pkl
+artifacts/*.json
+
 # Large training data and embeddings — not needed at runtime
 data/glove*
 data/train.csv

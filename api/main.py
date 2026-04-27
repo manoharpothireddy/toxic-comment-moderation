@@ -302,9 +302,25 @@ def to_strict_moderation_response(response: PredictResponse) -> StrictModeration
 
 
 @asynccontextmanager
+def _ensure_artifacts() -> None:
+    """Auto-generate demo artifacts if they are missing (e.g. first deploy)."""
+    from utils.config import METADATA_PATH, MODEL_PATH, TOKENIZER_PATH
+
+    if not (MODEL_PATH.exists() and TOKENIZER_PATH.exists() and METADATA_PATH.exists()):
+        import subprocess
+        import sys
+
+        subprocess.run(
+            [sys.executable, "model/create_demo_artifacts.py"],
+            check=True,
+        )
+
+
+@asynccontextmanager
 async def lifespan(app: FastAPI):
     global model_ready, startup_error
     try:
+        _ensure_artifacts()
         moderation_engine.load()
         if os.getenv("SKIP_WARMUP", "0") != "1":
             moderation_engine.warm_up()
