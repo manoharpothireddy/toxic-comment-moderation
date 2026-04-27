@@ -1,0 +1,23 @@
+{
+  "labels": [
+    "toxic",
+    "severe_toxic",
+    "obscene",
+    "threat",
+    "insult",
+    "identity_hate"
+  ],
+  "max_sequence_length": 100,
+  "max_vocab_size": 80000,
+  "model_type": "attention",
+  "decision_thresholds": {
+    "toxic": 0.4,
+    "severe_toxic": 0.35,
+    "obscene": 0.35,
+    "threat": 0.1,
+    "insult": 0.3,
+    "identity_hate": 0.2
+  },
+  "validation_macro_f1_at_0_5": 0.4459413157810675,
+  "validation_micro_f1_at_0_5": 0.7168015230842456
+}

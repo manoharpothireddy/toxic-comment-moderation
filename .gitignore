@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+*.pyc
+.venv/
+venv/
+.env
+
+# Large training data and embeddings — not needed at runtime
+data/glove*
+data/train.csv
+data/*.txt
+data/*.gz
+!data/.gitkeep
+
+# Evaluation reports (auto-generated)
+reports/
+
+# Runtime logs
+logs/*.jsonl
+
+# Local caches and temp files
+.DS_Store
+Thumbs.db
+*.egg-info/
+dist/
+build/

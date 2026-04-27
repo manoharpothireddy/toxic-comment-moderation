@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Real-Time Toxic Comment Moderation System with Attention-Based Modeling and Safety Override</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Real-time moderation system</p>
+          <h1>Real-Time Toxic Comment Moderation System</h1>
+          <p class="subtitle">
+            Attention-Based Modeling with Safety Override and Real-Time Processing
+          </p>
+        </div>
+        <div class="status-card">
+          <span class="pulse"></span>
+          <div>
+            <strong>Real-time Processing Active</strong>
+            <small>Moderation engine ready</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="stream-controls panel">
+        <div>
+          <p class="eyebrow">Pipeline</p>
+          <h2>Comment Stream</h2>
+          <p class="control-copy">Simulates continuous user comments and sends each item through the moderation API.</p>
+        </div>
+        <div class="control-row">
+          <label class="policy-control compact" for="policyMode">
+            Policy
+            <select id="policyMode">
+              <option value="strict">Strict</option>
+              <option value="balanced" selected>Balanced</option>
+              <option value="lenient">Lenient</option>
+            </select>
+          </label>
+          <label class="policy-control compact" for="contextMode">
+            Context
+            <select id="contextMode">
+              <option value="general" selected>General</option>
+              <option value="gaming">Gaming</option>
+              <option value="professional">Professional</option>
+            </select>
+          </label>
+          <button id="streamButton" class="primary-button stream-button" type="button">Start Stream</button>
+          <button id="clearFeedButton" class="ghost-button" type="button">Clear Feed</button>
+        </div>
+      </section>
+
+      <section class="stats-grid">
+        <div class="stat-card"><span>Processed</span><strong id="totalProcessed">0</strong></div>
+        <div class="stat-card"><span>Comments / sec</span><strong id="throughputText">0.00</strong></div>
+        <div class="stat-card"><span>Avg response</span><strong id="avgLatencyText">Not measured</strong></div>
+        <div class="stat-card"><span>Safety Overrides</span><strong id="safetyOverrideText">0 (0%)</strong></div>
+      </section>
+      <section class="evaluation-snapshot panel">
+        <div>
+          <p class="eyebrow">Evaluation (Dataset-based)</p>
+          <h2>Evaluation Snapshot</h2>
+          <p class="metric-note">
+            Metrics are computed using reference labels from a dataset subset. Evaluation based on sampled dataset stream; these values are not real-time production quality metrics.
+          </p>
+        </div>
+        <div class="evaluation-grid">
+          <div><span>Precision</span><strong id="precisionText">Not evaluated</strong></div>
+          <div><span>Recall</span><strong id="recallText">Not evaluated</strong></div>
+          <div><span>F1 Score</span><strong id="f1Text">Not evaluated</strong></div>
+          <div><span>False Positives</span><strong id="falsePositiveText">0</strong></div>
+          <div><span>False Negatives</span><strong id="falseNegativeText">0</strong></div>
+        </div>
+        <p class="metric-note compact">
+          False positives are safe ground-truth items flagged by the system. False negatives are harmful ground-truth items allowed by the system.
+        </p>
+      </section>
+
+      <section class="app-grid">
+        <article class="panel live-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Live Feed</p>
+              <h2>Incoming Comments</h2>
+            </div>
+            <span id="streamStatus" class="latency">Idle</span>
+          </div>
+          <div class="feed-groups">
+            <section>
+              <h3>Critical</h3>
+              <div id="criticalFeed" class="live-feed">
+                <p class="empty-state">Blocked comments will appear here.</p>
+              </div>
+            </section>
+            <section>
+              <h3>Moderate</h3>
+              <div id="moderateFeed" class="live-feed">
+                <p class="empty-state">Warning comments will appear here.</p>
+              </div>
+            </section>
+            <section>
+              <h3>Safe</h3>
+              <div id="safeFeed" class="live-feed">
+                <p class="empty-state">Allowed comments will appear here.</p>
+              </div>
+            </section>
+          </div>
+        </article>
+
+        <article class="panel dashboard-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Admin View</p>
+              <h2>Moderation Dashboard</h2>
+            </div>
+          </div>
+          <div class="filters">
+            <label>
+              Impact
+              <select id="severityFilter">
+                <option value="all">All</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <label>
+              Category
+              <select id="categoryFilter">
+                <option value="all">All</option>
+                <option value="Harassment">Harassment</option>
+                <option value="Insult">Insult</option>
+                <option value="Threat">Threat</option>
+                <option value="Neutral">Neutral</option>
+              </select>
+            </label>
+          </div>
+          <div class="flagged-columns">
+            <section>
+              <h3>Blocked</h3>
+              <div id="blockedList" class="flagged-list"></div>
+            </section>
+            <section>
+              <h3>Warning</h3>
+              <div id="warningList" class="flagged-list"></div>
+            </section>
+            <section>
+              <h3>Reviewed</h3>
+              <div id="reviewedList" class="flagged-list"></div>
+            </section>
+          </div>
+          <p id="feedbackText" class="feedback-text hidden"></p>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="panel input-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Manual Test</p>
+              <h2>Analyze One Comment</h2>
+            </div>
+            <button id="clearButton" class="ghost-button" type="button">Clear</button>
+          </div>
+
+          <textarea
+            id="commentInput"
+            rows="9"
+            maxlength="5000"
+            placeholder="Paste a user comment here..."
+          >You are an idiot and nobody wants you here.</textarea>
+
+          <div class="examples">
+            <button class="example-chip" data-text="Thank you for explaining this clearly.">Clean</button>
+            <button class="example-chip" data-text="You are an idiot and nobody wants you here.">Insult</button>
+            <button class="example-chip" data-text="I will hurt you if you post again.">Threat</button>
+          </div>
+
+          <div class="ground-truth-row">
+            <label for="groundTruthSelect">Expected Decision <span class="gt-hint">(optional — for evaluation tracking)</span></label>
+            <select id="groundTruthSelect">
+              <option value="none">None (skip evaluation)</option>
+              <option value="allow">Allow — clean comment</option>
+              <option value="warn">Warning — mild harmful</option>
+              <option value="block">Block — clearly harmful</option>
+            </select>
+          </div>
+
+          <button id="analyzeButton" class="primary-button" type="button">
+            Analyze Comment
+          </button>
+          <p id="errorText" class="error-text" role="alert"></p>
+        </article>
+
+        <article class="panel result-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Decision</p>
+              <h2>Moderation Result</h2>
+            </div>
+            <span id="latencyBadge" class="latency">Response time: Not measured</span>
+          </div>
+
+          <div id="actionBadge" class="action-badge neutral">Enter a comment to analyze moderation behavior.</div>
+          <p id="reasonText" class="result-summary">
+            Enter a comment to see the moderation decision.
+          </p>
+
+          <div class="compact-facts">
+            <div><span>Confidence</span><strong id="confidenceText">Not evaluated</strong></div>
+            <div><span>Impact Level</span><strong id="impactText">Not evaluated</strong></div>
+            <div><span>Reliability</span><strong id="reliabilityText">Not evaluated</strong></div>
+            <div><span>Category</span><strong id="categoryText">Not evaluated</strong></div>
+          </div>
+
+          <p id="policyText" class="policy-summary">Policy: Balanced (Standard sensitivity)</p>
+          <p id="priorityText" class="policy-summary">Decision Priority: Awaiting moderation decision</p>
+          <p id="decisionPathText" class="policy-summary">Decision Path: Awaiting moderation decision</p>
+          <p id="severitySourceText" class="policy-summary">Severity Source: Awaiting moderation decision</p>
+          <p id="contextInfluenceText" class="policy-summary">Context Influence: Awaiting moderation decision</p>
+          <p id="confidenceRationaleText" class="policy-summary">Confidence rationale: Awaiting moderation decision</p>
+
+          <div id="indicatorList" class="indicator-list">
+            <p>Key indicators will appear here.</p>
+          </div>
+
+          <p id="suggestionText" class="suggestion-text hidden"></p>
+
+          <div id="evalCard" class="eval-card hidden">
+            <p class="eyebrow">Moderation Evaluation</p>
+            <div class="eval-row">
+              <span>Decision</span><strong id="evalDecision">—</strong>
+            </div>
+            <div class="eval-row">
+              <span>Category</span><strong id="evalCategory">—</strong>
+            </div>
+            <div class="eval-row">
+              <span>Severity</span><strong id="evalSeverity">—</strong>
+            </div>
+            <div class="eval-row">
+              <span>Target</span><strong id="evalTarget">—</strong>
+            </div>
+            <div class="eval-row">
+              <span>Confidence</span><strong id="evalConfidence">—</strong>
+            </div>
+            <div id="evalSuggestion" class="eval-suggestion hidden">
+              <p id="evalSuggestionMsg"></p>
+              <p id="evalSuggestionRewrite" class="eval-rewrite hidden"></p>
+            </div>
+          </div>
+
+          <details class="technical-details">
+            <summary>Model Insights</summary>
+            <div class="technical-grid">
+              <div>
+                <h3>Moderation Model</h3>
+                <p class="model-description">Model: Attention-based sequence model with pretrained embeddings</p>
+                <div class="scores" id="scores"></div>
+              </div>
+              <div>
+                <h3>Important words</h3>
+                <div id="tokenHighlights" class="token-highlights">
+                  <span class="placeholder-token">Important words will appear here</span>
+                </div>
+                <div id="evidenceHighlights" class="evidence-highlights"></div>
+                <p id="ruleText" class="model-only-text">Rule applied: None (no policy triggered)</p>
+              </div>
+            </div>
+          </details>
+        </article>
+      </section>
+    </main>
+
+    <script src="/static/app.js?v=6"></script>
+  </body>
+</html>
